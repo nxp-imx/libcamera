@@ -31,14 +31,11 @@ struct BlockParamsTypeInfo {
 	size_t size;
 };
 
-#define NXPNEO_BLOCK_TYPE_ENTRY(block, id, type, ext)                     \
-	{                                                                 \
-		BlockParamsType::block,                                   \
-		{                                                         \
-			NEOISP_PARAM_BLK_##id,                            \
-				sizeof(struct neoisp_##type##_##ext##_s), \
-		}                                                         \
-	}
+#define NXPNEO_BLOCK_TYPE_ENTRY(block, id, type, ext)      \
+	{ BlockParamsType::block, {                        \
+		NEOISP_PARAM_BLK_##id,                     \
+		sizeof(struct neoisp_##type##_##ext##_es), \
+	} }
 
 #define NXPNEO_BLOCK_TYPE_ENTRY_REGS(block, id, type) \
 	NXPNEO_BLOCK_TYPE_ENTRY(block, id, type, cfg)
@@ -90,10 +87,12 @@ Span<uint8_t> NxpNeoParams::block(BlockParamsType type)
 
 	const BlockParamsTypeInfo &info = infoIt->second;
 
-	/* Make sure to align 8-bytes */
-	size_t size = (sizeof(struct v4l2_isp_block_header) + info.size + 7) & ~7;
-
-	return V4L2ParamsBase::block(utils::to_underlying(type), info.type, size);
+	/*
+	 * Use the extended parameter struct size to prepare the V4L2Params
+	 * block.
+	 */
+	return V4L2ParamsBase::block(utils::to_underlying(type),
+				     info.type, info.size);
 }
 
 } /* namespace ipa::nxpneo */

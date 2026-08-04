@@ -16,12 +16,13 @@
 
 #include <libcamera/base/class.h>
 #include <libcamera/base/span.h>
+#include <libipa/v4l2_stats.h>
 
 namespace libcamera {
 
 namespace ipa::nxpneo {
 
-enum class BlockStatsType {
+enum class BlockStatsType : uint16_t {
 	RCTemp,
 	RDrc,
 	RAf,
@@ -41,105 +42,59 @@ template<BlockStatsType S>
 struct block_stats_type {
 };
 
-#define NXPNEO_BLOCK_STATS_TYPE(blockType, blockStruct)             \
-	template<>                                                  \
-	struct block_stats_type<BlockStatsType::blockType> {        \
-		using type = struct neoisp_##blockStruct##_stats_s; \
+#define NXPNEO_BLOCK_STATS_TYPE(id, blockId, blockStruct)              \
+	template<>                                                     \
+	struct block_stats_type<BlockStatsType::blockId> {             \
+		using type = struct neoisp_##blockStruct##_stats_es;   \
+		using stat = struct neoisp_##blockStruct##_stats_s;    \
+		static constexpr neoisp_stats_block_type_e blockType = \
+			NEOISP_STATS_BLK_##id;                         \
 	};
 
-NXPNEO_BLOCK_STATS_TYPE(RCTemp, ctemp_reg)
-NXPNEO_BLOCK_STATS_TYPE(RDrc, drc_reg)
-NXPNEO_BLOCK_STATS_TYPE(RAf, af_reg)
-NXPNEO_BLOCK_STATS_TYPE(RBnr, bnr_reg)
-NXPNEO_BLOCK_STATS_TYPE(RNr, nr_reg)
-NXPNEO_BLOCK_STATS_TYPE(REe, ee_reg)
-NXPNEO_BLOCK_STATS_TYPE(RDf, df_reg)
-NXPNEO_BLOCK_STATS_TYPE(MCTemp, ctemp_mem)
-NXPNEO_BLOCK_STATS_TYPE(MRgbIr, rgbir_mem)
-NXPNEO_BLOCK_STATS_TYPE(MHist, hist_mem)
-NXPNEO_BLOCK_STATS_TYPE(MDrc, drc_mem)
+NXPNEO_BLOCK_STATS_TYPE(RCTEMP, RCTemp, ctemp_reg)
+NXPNEO_BLOCK_STATS_TYPE(RDRC, RDrc, drc_reg)
+NXPNEO_BLOCK_STATS_TYPE(RAF, RAf, af_reg)
+NXPNEO_BLOCK_STATS_TYPE(RBNR, RBnr, bnr_reg)
+NXPNEO_BLOCK_STATS_TYPE(RNR, RNr, nr_reg)
+NXPNEO_BLOCK_STATS_TYPE(REE, REe, ee_reg)
+NXPNEO_BLOCK_STATS_TYPE(RDF, RDf, df_reg)
+NXPNEO_BLOCK_STATS_TYPE(MCTEMP, MCTemp, ctemp_mem)
+NXPNEO_BLOCK_STATS_TYPE(MRGBIR, MRgbIr, rgbir_mem)
+NXPNEO_BLOCK_STATS_TYPE(MHIST, MHist, hist_mem)
+NXPNEO_BLOCK_STATS_TYPE(MDRC, MDrc, drc_mem)
+
+struct stats_traits {
+	using id_type = BlockStatsType;
+
+	template<id_type Id>
+	using id_to_details = block_stats_type<Id>;
+};
 
 } /* namespace details */
 
-class NxpNeoStats;
-
-class NxpNeoStatsBlockBase
+class NxpNeoStats : public V4L2Stats<details::stats_traits>
 {
 public:
-	NxpNeoStatsBlockBase(NxpNeoStats *stats,
-			     BlockStatsType type,
-			     const Span<uint8_t> &data);
+	static constexpr unsigned int kVersion = V4L2_ISP_VERSION_V1;
 
-	Span<uint8_t> data() const { return data_; }
-
-private:
-	LIBCAMERA_DISABLE_COPY(NxpNeoStatsBlockBase)
-
-	NxpNeoStats *stats_;
-	BlockStatsType type_;
-	Span<uint8_t> header_;
-	Span<uint8_t> data_;
-};
-
-template<BlockStatsType S>
-class NxpNeoStatsBlock : public NxpNeoStatsBlockBase
-{
-public:
-	using Type = typename details::block_stats_type<S>::type;
-
-	NxpNeoStatsBlock(NxpNeoStats *stats, const Span<uint8_t> &data)
-		: NxpNeoStatsBlockBase(stats, S, data)
+	NxpNeoStats(Span<uint8_t> data)
+		: V4L2Stats(data, kVersion)
 	{
 	}
 
-	const Type *operator->() const
+	template<details::stats_traits::id_type id>
+	auto block() const
 	{
-		return reinterpret_cast<const Type *>(data().data());
+		using TBlock = typename details::block_stats_type<id>::type;
+		using TStat = typename details::block_stats_type<id>::stat;
+
+		const TBlock *blk = V4L2Stats<details::stats_traits>::template block<id>();
+		if (!blk)
+			return static_cast<const TStat *>(nullptr);
+
+		return reinterpret_cast<const TStat *>(
+			reinterpret_cast<const uint8_t *>(blk) + sizeof(v4l2_isp_block_header));
 	}
-
-	Type *operator->()
-	{
-		return reinterpret_cast<Type *>(data().data());
-	}
-
-	const Type &operator*() const &
-	{
-		return *reinterpret_cast<const Type *>(data().data());
-	}
-
-	Type &operator*() &
-	{
-		return *reinterpret_cast<Type *>(data().data());
-	}
-
-	Type *stats()
-	{
-		return reinterpret_cast<Type *>(data().data());
-	}
-};
-
-class NxpNeoStats
-{
-public:
-	NxpNeoStats(Span<uint8_t> data);
-
-	template<BlockStatsType S>
-	NxpNeoStatsBlock<S> block() const
-	{
-		return NxpNeoStatsBlock<S>(const_cast<NxpNeoStats *>(this), block(S));
-	}
-
-	size_t size() const { return used_; }
-
-private:
-	friend class NxpNeoStatsBlockBase;
-
-	Span<uint8_t> block(BlockStatsType type) const;
-
-	Span<uint8_t> data_;
-	size_t used_;
-
-	std::map<BlockStatsType, Span<uint8_t>> blocks_;
 };
 
 } /* namespace ipa::nxpneo */

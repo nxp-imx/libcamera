@@ -58,9 +58,9 @@ template<BlockParamsType B>
 struct block_params_type {
 };
 
-#define NXPNEO_BLOCK_TYPE(id, blockType, blockStruct, cat)             \
+#define NXPNEO_BLOCK_TYPE(id, blockId, blockStruct, cat)               \
 	template<>                                                     \
-	struct block_params_type<BlockParamsType::blockType> {         \
+	struct block_params_type<BlockParamsType::blockId> {           \
 		using type = struct neoisp_##blockStruct##_##cat##_s;  \
 		static constexpr neoisp_param_block_type_e blockType = \
 			NEOISP_PARAM_BLK_##id;                         \
@@ -124,11 +124,12 @@ public:
 	{
 	}
 
-	template<details::params_traits::id_type id>
+	template<details::params_traits::id_type Id>
 	auto block()
 	{
-		using Type = typename details::block_params_type<id>::type;
-		return NxpNeoParamsBlock<Type>(this, id, block(id));
+		using Type = typename details::block_params_type<Id>::type;
+
+		return NxpNeoParamsBlock<Type>(block(Id));
 	}
 
 private:
@@ -139,13 +140,9 @@ template<typename T>
 class NxpNeoParamsBlock final : public V4L2ParamsBlock<T>
 {
 public:
-	NxpNeoParamsBlock(NxpNeoParams *params, BlockParamsType type,
-			  const Span<uint8_t> data)
+	NxpNeoParamsBlock(const Span<uint8_t> data)
 		: V4L2ParamsBlock<T>(data)
 	{
-		params_ = params;
-		type_ = type;
-
 		cfgData_ = data.subspan(sizeof(v4l2_isp_block_header));
 	}
 
@@ -180,8 +177,6 @@ public:
 	}
 
 private:
-	NxpNeoParams *params_;
-	BlockParamsType type_;
 	Span<uint8_t> cfgData_;
 };
 
