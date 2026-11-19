@@ -1,0 +1,53 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "creationInfo": {
+    "created": "2026-11-15T12:46:52Z",
+    "creators": [
+      "Organization: NXP"
+    ],
+    "licenseListVersion": "3.28"
+  },
+  "name": "libcamera-lf-6.18.54-2.2.0",
+  "dataLicense": "CC0-1.0",
+  "documentNamespace": "https://nxp.com/spdx/b49e2cf7-d42f-4fb3-9892-f8351b5f4e0a",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-package-b49e2cf7-d42f-4fb3-9892-f8351b5f4e0a",
+      "name": "libcamera",
+      "versionInfo": "lf-6.18.54-2.2.0",
+      "licenseConcluded": "LGPL-2.1-or-later",
+      "licenseDeclared": "LGPL-2.1-or-later",
+      "downloadLocation": "https://github.com/nxp-imx/libcamera -b lf-6.18.54-2.2.0",
+      "originator": "Organization: NXP",
+      "supplier": "NOASSERTION",
+      "externalRefs": [],
+      "filesAnalyzed": false
+    },
+    {
+      "SPDXID": "SPDXRef-package-712cef45-6faf-4543-aa05-e3f6a41417cf",
+      "name": "libcamera",
+      "versionInfo": "0.7.2",
+      "licenseConcluded": "LGPL-2.1-or-later",
+      "licenseDeclared": "GPL-2.0-or-later",
+      "homepage": "https://libcamera.org/",
+      "downloadLocation": "NOASSERTION",
+      "originator": "Organization: unknown",
+      "supplier": "NOASSERTION",
+      "externalRefs": [],
+      "filesAnalyzed": false
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-package-b49e2cf7-d42f-4fb3-9892-f8351b5f4e0a"
+    },
+    {
+      "spdxElementId": "SPDXRef-package-b49e2cf7-d42f-4fb3-9892-f8351b5f4e0a",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-package-712cef45-6faf-4543-aa05-e3f6a41417cf"
+    }
+  ]
+}
